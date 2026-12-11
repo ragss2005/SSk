@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSK MARTIAL ARTS REG PORTAL</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{
+ min-height:100vh;color:white;
+ background:linear-gradient(#000c,#000e),
+ url("https://images.unsplash.com/photo-1555597673-b21d5c935865?w=1600")
+ center/cover fixed;
+}
+header{
+ background:#090909ed;border-bottom:3px solid #c51d27;
+ padding:20px;text-align:center;
+}
+header h1{color:#ffce45;letter-spacing:2px;font-size:27px}
+header p{margin-top:7px;letter-spacing:3px}
+.container{width:96%;max-width:1150px;margin:25px auto}
+.card{
+ background:#141414f2;border:1px solid #a98a37;
+ border-radius:10px;padding:20px;margin-bottom:18px;
+}
+h2{color:#ffce45;text-align:center;margin-bottom:18px}
+h3{color:#ffce45;margin:12px 0}
+p{line-height:1.5}
+input,select,button{
+ padding:11px;border:0;border-radius:5px;font-size:14px;
+ margin:6px 0;
+}
+input,select{background:#f4f4f4;color:#111;width:100%}
+button{background:#bd2029;color:white;cursor:pointer;font-weight:bold}
+button:hover{filter:brightness(1.2)}
+.gold{background:#b18a23;color:#111}
+.green{background:#168746}
+.yellow{background:#d4ae20;color:#111}
+.grey{background:#555}
+.danger{background:#8c1717}
+.hidden{display:none!important}
+.login{max-width:420px;margin:35px auto}
+#home button{display:block;margin:6px auto}
+.password{display:flex;gap:5px}
+.password input{flex:1;min-width:0}
+.password button{width:75px}
+.link{
+ display:block;text-align:center;color:#ffce45;
+ text-decoration:underline;cursor:pointer;margin-top:15px
+}
+.nav{
+ display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;
+ justify-content:center
+}
+.nav button{width:auto;padding:11px 17px}
+.nav button.active{background:#d5a92e;color:#111}
+.stats{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+ gap:12px;margin:15px 0
+}
+.stat{
+ background:#292929;border-left:4px solid #c51d27;
+ padding:17px;text-align:center;border-radius:6px
+}
+.stat strong{display:block;font-size:27px;color:#ffce45;margin-top:8px}
+.stat small{color:#ddd}
+.chart-area{
+ display:flex;justify-content:center;align-items:center;
+ flex-wrap:wrap;gap:25px;padding:15px
+}
+.pie{width:180px;height:180px;border-radius:50%}
+.legend p{margin:10px 0}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
+.gdot{background:#168c43}.ydot{background:#e0b91b}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:550px;margin-top:12px}
+th,td{padding:10px 7px;text-align:center;border:1px solid #555}
+th{background:#a91b24}
+tr:nth-child(even){background:#292929}
+.actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.actions button{padding:7px 10px;margin:2px}
+.attendance-list{max-width:650px;margin:auto}
+.att-row{
+ display:grid;grid-template-columns:minmax(0,1fr) 125px;
+ align-items:center;gap:8px;padding:5px 10px;
+ margin:4px 0;background:#252525;border-radius:5px;
+ min-height:42px
+}
+.att-row strong{font-size:14px;color:#ffce45}
+.att-row select{margin:0;padding:8px}
+.score-row{
+ display:grid;grid-template-columns:1fr auto;
+ gap:8px;align-items:center;background:#262626;
+ padding:10px;border-radius:6px;margin:6px 0
+}
+.score-row button{width:43px;padding:9px 3px;margin:2px}
+.score-buttons{display:flex;gap:3px}
+.small{font-size:12px;color:#bbb}
+.notice{background:#28220e;padding:12px;border-radius:5px;margin:10px 0}
+footer{text-align:center;color:#aaa;padding:22px}
+@media(max-width:550px){
+ header h1{font-size:19px}
+ .card{padding:13px}
+ .att-row{grid-template-columns:1fr 110px;padding:5px}
+ .nav button{font-size:12px;padding:9px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h1>🦯SSK MARTIAL ARTS🦯</h1>
+</header>
+
+<div class="container">
+
+<!-- HOME -->
+<section id="home" class="card login">
+ <h2>STUDENT PORTAL</h2>
+ <p style="text-align:center;margin-bottom:15px">
+  Sign in to view your attendance and achievement scores.
+ </p>
+ <button onclick="page('studentLogin')">STUDENT LOGIN</button>
+</section>
+
+<!-- STUDENT LOGIN -->
+<section id="studentLogin" class="card login hidden">
+ <h2>STUDENT LOGIN</h2>
+ <input id="su" placeholder="Student User ID">
+ <div class="password">
+  <input id="sp" type="password" placeholder="Password">
+  <button onclick="toggle('sp',this)">Show</button>
+ </div>
+ <button onclick="studentLogin()">LOGIN</button>
+ <button class="grey" onclick="page('home')">BACK</button>
+</section>
+
+<!-- ADMIN LOGIN -->
+<section id="adminLogin" class="card login hidden">
+ <h2>ADMIN LOGIN</h2>
+ <input id="au" placeholder="Admin User ID">
+ <div class="password">
+  <input id="ap" type="password" placeholder="Password">
+  <button onclick="toggle('ap',this)">Show</button>
+ </div>
+ <input id="ac" type="password" placeholder="Security Code">
+ <button onclick="adminLogin()">LOGIN AS ADMIN</button>
+ <button class="grey" onclick="page('home')">BACK</button>
+ <span class="link" onclick="page('signup')">Create an Account</span>
+</section>
+
+<!-- ADMIN SIGNUP -->
+<section id="signup" class="card login hidden">
+ <h2>CREATE ADMIN ACCOUNT</h2>
+ <input id="an" placeholder="Admin Name">
+ <input id="anu" placeholder="Create User ID">
+ <div class="password">
+  <input id="anp" type="password" placeholder="Create Password">
+  <button onclick="toggle('anp',this)">Show</button>
+ </div>
+ <div class="password">
+  <input id="anc" type="password" placeholder="Re-enter Password">
+  <button onclick="toggle('anc',this)">Show</button>
+ </div>
+ <input id="asc" type="password" placeholder="Security Code">
+ <button onclick="signup()">CREATE ACCOUNT</button>
+ <button class="grey" onclick="page('adminLogin')">BACK TO LOGIN</button>
+</section>
+
+<!-- STUDENT DASHBOARD -->
+<section id="studentDash" class="hidden">
+ <div class="card">
+  <div class="actions">
+   <h2 style="flex:1">STUDENT DASHBOARD</h2>
+   <button onclick="logout()">LOGOUT</button>
+  </div>
+  <h3 id="welcomeStudent"></h3>
+  <p class="small">Select an option below to view your details.</p>
+ </div>
+
+ <div class="nav">
+  <button class="active" onclick="studentTab('attendance',this)">ATTENDANCE</button>
+  <button onclick="studentTab('achievement',this)">ACHIEVEMENT SCORE</button>
+ </div>
+
+ <div id="studentAttendance" class="card">
+  <h2>MY WEEKEND ATTENDANCE</h2>
+  <label>Select Month</label>
+  <input type="month" id="sm" onchange="renderStudent()">
+
+  <div class="stats">
+   <div class="stat"><small>Total Classes</small><strong id="stotal">0</strong></div>
+   <div class="stat"><small>Present</small><strong id="spresent">0</strong></div>
+   <div class="stat"><small>Absent</small><strong id="sabsent">0</strong></div>
+   <div class="stat"><small>Attendance</small><strong id="spercent">0%</strong></div>
+  </div>
+
+  <h2>MONTHLY ATTENDANCE CHART</h2>
+  <div class="chart-area">
+   <div id="spie" class="pie"></div>
+   <div class="legend">
+    <p><span class="dot gdot"></span>Present</p>
+    <p><span class="dot ydot"></span>Absent</p>
+    <h3 id="spieText">0%</h3>
+    <p>Attendance Percentage</p>
+   </div>
+  </div>
+
+  <h2>ATTENDANCE DETAILS</h2>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Date</th><th>Day</th><th>Status</th></tr></thead>
+    <tbody id="studentAttendance"></tbody>
+   </table>
+  </div>
+ </div>
+
+ <div id="studentAchievement" class="card hidden">
+  <h2>MY ACHIEVEMENT SCORE 🏆</h2>
+  <label>Select Year</label>
+  <select id="sy" onchange="renderStudentScores()"></select>
+  <div class="stats">
+   <div class="stat"><small>Yearly Total</small><strong id="syTotal">0</strong></div>
+   <div class="stat"><small>Highest Month</small><strong id="syBest">-</strong></div>
+  </div>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Month</th><th>3 Points</th><th>2 Points</th><th>1 Point</th><th>Total</th></tr></thead>
+    <tbody id="studentScoreTable"></tbody>
+   </table>
+  </div>
+  <p class="small" style="margin-top:12px">
+   Achievement scores are entered and managed by the SSK administrator only.
+  </p>
+ </div>
+</section>
+
+<!-- ADMIN DASHBOARD -->
+<section id="adminDash" class="hidden">
+ <div class="card">
+  <div class="actions">
+   <h2 style="flex:1">ADMIN DASHBOARD</h2>
+   <button onclick="logout()">LOGOUT</button>
+  </div>
+  <h3 id="welcomeAdmin"></h3>
+  <div class="stats">
+   <div class="stat"><small>Total Students</small><strong id="countStudents">0</strong></div>
+   <div class="stat"><small>Admin Accounts</small><strong id="countAdmins">0</strong></div>
+  </div>
+ </div>
+
+ <div class="nav">
+  <button class="active" onclick="adminTab('manage',this)">STUDENTS</button>
+  <button onclick="adminTab('attendance',this)">ATTENDANCE</button>
+  <button onclick="adminTab('scores',this)">ACHIEVEMENT SCORES</button>
+  <button onclick="adminTab('backup',this)">BACKUP</button>
+ </div>
+
+ <!-- STUDENT MANAGEMENT -->
+ <div id="adminManage" class="card">
+  <h2>ADD NEW STUDENT</h2>
+  <input id="newName" placeholder="Student Full Name">
+  <input id="newUser" placeholder="Student User ID">
+  <div class="password">
+   <input id="newPass" type="password" placeholder="Student Password">
+   <button onclick="toggle('newPass',this)">Show</button>
+  </div>
+  <button onclick="addStudent()">ADD STUDENT</button>
+
+  <h2 style="margin-top:25px">MANAGE STUDENTS</h2>
+  <input id="search" placeholder="Search student..." oninput="renderAdmin()">
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>S.No</th><th>Name</th><th>User ID</th><th>Actions</th></tr></thead>
+    <tbody id="adminStudents"></tbody>
+   </table>
+  </div>
+ </div>
+
+ <!-- ATTENDANCE MANAGEMENT -->
+ <div id="adminAttendance" class="card hidden">
+  <h2>MARK WEEKEND ATTENDANCE</h2>
+  <label>Select Attendance Date</label>
+  <input type="date" id="adate" onchange="renderAttendanceList()">
+  <p class="notice">Students are automatically arranged in alphabetical order. Select Present or Absent for each student.</p>
+  <div id="attendanceList" class="attendance-list"></div>
+  <button class="green" onclick="saveAttendance()">SAVE ATTENDANCE</button>
+
+  <h2 style="margin-top:25px">MONTHLY ATTENDANCE REPORT</h2>
+  <label>Select Month</label>
+  <input type="month" id="am" onchange="renderReport()">
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Student</th><th>Classes</th><th>Present</th><th>Absent</th><th>%</th></tr></thead>
+    <tbody id="adminReport"></tbody>
+   </table>
+  </div>
+ </div>
+
+ <!-- ACHIEVEMENT MANAGEMENT -->
+ <div id="adminScores" class="card hidden">
+  <h2>STUDENT ACHIEVEMENT SCORE 🏆</h2>
+  <p class="notice">
+   Select a student and month. Add 3, 2 or 1 points for achievements.
+   All points are saved with their date and student ID.
+  </p>
+  <label>Select Student</label>
+  <select id="scoreStudent" onchange="renderScoreManager()"></select>
+
+  <label>Select Year</label>
+  <select id="scoreYear" onchange="renderScoreManager()"></select>
+
+  <label>Select Month</label>
+  <select id="scoreMonth" onchange="renderScoreManager()">
+   <option value="01">January</option>
+   <option value="02">February</option>
+   <option value="03">March</option>
+   <option value="04">April</option>
+   <option value="05">May</option>
+   <option value="06">June</option>
+   <option value="07">July</option>
+   <option value="08">August</option>
+   <option value="09">September</option>
+   <option value="10">October</option>
+   <option value="11">November</option>
+   <option value="12">December</option>
+  </select>
+
+  <h3>ADD ACHIEVEMENT POINTS</h3>
+  <div class="score-buttons">
+   <button onclick="addPoints(3)">+3 POINTS</button>
+   <button class="gold" onclick="addPoints(2)">+2 POINTS</button>
+   <button class="green" onclick="addPoints(1)">+1 POINT</button>
+  </div>
+
+  <div class="stats">
+   <div class="stat"><small>Monthly Total</small><strong id="monthScore">0</strong></div>
+   <div class="stat"><small>Yearly Total</small><strong id="yearScore">0</strong></div>
+  </div>
+
+  <h3>POINT HISTORY</h3>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Date</th><th>Points</th><th>Action</th></tr></thead>
+    <tbody id="scoreHistory"></tbody>
+   </table>
+  </div>
+
+  <h2 style="margin-top:25px">ALL STUDENTS SCORE REPORT</h2>
+  <label>Report Year</label>
+  <select id="allScoreYear" onchange="renderAllScores()"></select>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Student</th><th>Jan-Dec Total</th><th>Year Total</th></tr></thead>
+    <tbody id="allScoreReport"></tbody>
+   </table>
+  </div>
+ </div>
+
+ <!-- BACKUP -->
+ <div id="adminBackup" class="card hidden">
+  <h2>DATABASE BACKUP & RESTORE</h2>
+  <p class="notice">
+   Download a backup of students, attendance and achievement records.
+   Keep the backup file in a safe location.
+  </p>
+  <button onclick="exportDatabase()">DOWNLOAD DATABASE BACKUP</button>
+  <h3>RESTORE DATABASE</h3>
+  <input type="file" id="restoreFile" accept=".json">
+  <button class="gold" onclick="importDatabase()">RESTORE BACKUP</button>
+ </div>
+</section>
+
+</div>
+
+<footer>© 2026 SSK MARTIAL ARTS | REGISTRATION PORTAL</footer>
+
+<script>
+
+// ========================================
+// DATABASE
+// ========================================
+
+const SECURITY_CODE = "ssk2023";
+
+let students = JSON.parse(localStorage.getItem("ssk_students") || "[]");
+let admins = JSON.parse(localStorage.getItem("ssk_admins") || "[]");
+let attendance = JSON.parse(localStorage.getItem("ssk_attendance") || "{}");
+let scores = JSON.parse(localStorage.getItem("ssk_scores") || "[]");
+
+let currentStudent = null;
+let currentAdmin = null;
+
+function saveDB(){
+ localStorage.setItem("ssk_students",JSON.stringify(students));
+ localStorage.setItem("ssk_admins",JSON.stringify(admins));
+ localStorage.setItem("ssk_attendance",JSON.stringify(attendance));
+ localStorage.setItem("ssk_scores",JSON.stringify(scores));
+}
+
+function page(id,updateUrl=true){
+ document.querySelectorAll(".container > section").forEach(x=>x.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+
+ const route={home:"/",studentLogin:"/student",adminLogin:"/admin"}[id];
+ if(updateUrl&&route&&location.protocol!=="file:"&&location.pathname!==route){
+  history.pushState(null,"",route);
+ }
+}
+
+function toggle(id,btn){
+ const el=document.getElementById(id);
+ el.type=el.type==="password"?"text":"password";
+ btn.textContent=el.type==="password"?"Show":"Hide";
+}
+
+function logout(){
+ currentStudent=null;
+ currentAdmin=null;
+ page("home");
+}
+
+function today(){
+ const d=new Date();
+ return localDate(d);
+}
+
+function localDate(d){
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function currentMonth(){
+ return today().slice(0,7);
+}
+
+function dateFromString(s){
+ return new Date(s+"T12:00:00");
+}
+
+function attendanceKey(id,date){
+ return id+"|"+date;
+}
+
+// ========================================
+// ADMIN SIGNUP AND LOGIN
+// ========================================
+
+function signup(){
+ const name=an.value.trim();
+ const user=anu.value.trim();
+ const pass=anp.value;
+ const confirm=anc.value;
+ const code=asc.value;
+
+ if(!name||!user||!pass||!confirm||!code){
+  alert("Fill all fields.");return;
+ }
+ if(code!==SECURITY_CODE){alert("Incorrect security code.");return;}
+ if(pass!==confirm){alert("Passwords do not match.");return;}
+ if(admins.some(a=>a.user.toLowerCase()===user.toLowerCase())){
+  alert("User ID already exists.");return;
+ }
+
+ admins.push({id:Date.now(),name,user,pass});
+ saveDB();
+ alert("Admin account created!");
+ ["an","anu","anp","anc","asc"].forEach(id=>document.getElementById(id).value="");
+ page("adminLogin");
+}
+
+function adminLogin(){
+ const user=au.value.trim(),pass=ap.value,code=ac.value;
+ if(code!==SECURITY_CODE){alert("Incorrect security code.");return;}
+ const a=admins.find(x=>x.user===user&&x.pass===pass);
+ if(!a){alert("Invalid admin login.");return;}
+
+ currentAdmin=a;
+ welcomeAdmin.textContent="Welcome, "+a.name;
+ adminTab("manage",document.querySelector("#adminDash .nav button"));
+ renderAdmin();
+ page("adminDash");
+}
+
+// ========================================
+// STUDENT LOGIN
+// ========================================
+
+function studentLogin(){
+ const user=su.value.trim(),pass=sp.value;
+ const s=students.find(x=>x.user===user&&x.pass===pass);
+ if(!s){alert("Invalid student login.");return;}
+
+ currentStudent=s;
+ welcomeStudent.textContent="Welcome, "+s.name;
+ sm.value=currentMonth();
+ renderStudent();
+ fillStudentYears();
+ studentTab("attendance",document.querySelector("#studentDash .nav button"));
+ page("studentDash");
+}
+
+// ========================================
+// STUDENT MANAGEMENT
+// ========================================
+
+function addStudent(){
+ if(!currentAdmin)return;
+
+ const name=newName.value.trim();
+ const user=newUser.value.trim();
+ const pass=newPass.value;
+
+ if(!name||!user||!pass){alert("Fill all student details.");return;}
+ if(students.some(s=>s.user.toLowerCase()===user.toLowerCase())){
+  alert("Student User ID already exists.");return;
+ }
+
+ students.push({id:Date.now(),name,user,pass});
+ saveDB();
+
+ newName.value="";newUser.value="";newPass.value="";
+ renderAdmin();
+ alert("Student registered successfully!");
+}
+
+function editStudent(id){
+ const s=students.find(x=>x.id===id);
+ if(!s)return;
+
+ const name=prompt("Student name:",s.name);
+ if(name===null)return;
+ const user=prompt("Student User ID:",s.user);
+ if(user===null)return;
+ const pass=prompt("New password:",s.pass);
+ if(pass===null)return;
+
+ if(!name.trim()||!user.trim()||!pass.trim()){
+  alert("All fields are required.");return;
+ }
+ if(students.some(x=>x.id!==id&&x.user.toLowerCase()===user.trim().toLowerCase())){
+  alert("User ID already exists.");return;
+ }
+
+ s.name=name.trim();s.user=user.trim();s.pass=pass;
+ if(currentStudent?.id===id)currentStudent=s;
+ saveDB();renderAdmin();
+ alert("Student updated.");
+}
+
+function deleteStudent(id){
+ const s=students.find(x=>x.id===id);
+ if(!s)return;
+ if(!confirm("Delete "+s.name+" and all associated records?"))return;
+
+ students=students.filter(x=>x.id!==id);
+ Object.keys(attendance).forEach(k=>{
+  if(k.startsWith(id+"|"))delete attendance[k];
+ });
+ scores=scores.filter(x=>x.studentId!==id);
+ saveDB();renderAdmin();
+}
+
+// ========================================
+// ADMIN NAVIGATION
+// ========================================
+
+function adminTab(tab,btn){
+ ["manage","attendance","scores","backup"].forEach(x=>{
+  document.getElementById("admin"+x.charAt(0).toUpperCase()+x.slice(1))
+   .classList.toggle("hidden",x!==tab);
+ });
+ document.querySelectorAll("#adminDash .nav button").forEach(b=>b.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+
+ if(tab==="attendance"){
+  if(!adate.value)adate.value=today();
+  if(!am.value)am.value=currentMonth();
+  renderAttendanceList();renderReport();
+ }
+ if(tab==="scores")setupScoreControls();
+}
+
+// STUDENT NAVIGATION
+
+function studentTab(tab,btn){
+ studentAttendance.classList.toggle("hidden",tab!=="attendance");
+ studentAchievement.classList.toggle("hidden",tab!=="achievement");
+ document.querySelectorAll("#studentDash .nav button").forEach(b=>b.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+ if(tab==="achievement")renderStudentScores();
+}
+
+// ========================================
+// WEEKEND ATTENDANCE
+// ========================================
+
+function weekendDates(month){
+ const [year,m]=month.split("-").map(Number);
+ const dates=[];
+ const last=new Date(year,m,0).getDate();
+
+ for(let day=1;day<=last;day++){
+  const d=new Date(year,m-1,day);
+  if(d.getDay()===0||d.getDay()===6)dates.push(localDate(d));
+ }
+ return dates;
+}
+
+function getStats(student,month){
+ let present=0,absent=0;
+ const dates=weekendDates(month);
+
+ dates.forEach(date=>{
+  const status=attendance[attendanceKey(student.id,date)];
+  if(status==="Present")present++;
+  if(status==="Absent")absent++;
+ });
+
+ const total=present+absent;
+ return {present,absent,total,percentage:total?present/total*100:0,dates};
+}
+
+function renderStudent(){
+ if(!currentStudent||!sm.value)return;
+ const x=getStats(currentStudent,sm.value);
+
+ stotal.textContent=x.total;
+ spresent.textContent=x.present;
+ sabsent.textContent=x.absent;
+ spercent.textContent=x.percentage.toFixed(1)+"%";
+ spieText.textContent=x.percentage.toFixed(1)+"%";
+
+ spie.style.background=
+  `conic-gradient(#168c43 0% ${x.percentage}%,
+  #e0b91b ${x.percentage}% 100%)`;
+
+ studentAttendance.innerHTML="";
+ x.dates.forEach(date=>{
+  const d=dateFromString(date);
+  const status=attendance[attendanceKey(currentStudent.id,date)]||"Not Marked";
+  const tr=document.createElement("tr");
+
+  [date,d.getDay()===6?"Saturday":"Sunday",status].forEach((v,i)=>{
+   const td=document.createElement("td");
+   td.textContent=v;
+   if(i===2)td.style.color=status==="Present"?"#35dc76":status==="Absent"?"#f2d04b":"#aaa";
+   tr.appendChild(td);
+  });
+  studentAttendance.appendChild(tr);
+ });
+}
+
+function renderAttendanceList(){
+ if(!currentAdmin)return;
+ const date=adate.value;
+ attendanceList.innerHTML="";
+ if(!date)return;
+
+ const day=dateFromString(date).getDay();
+ if(day!==0&&day!==6){
+  attendanceList.textContent="Please select Saturday or Sunday.";
+  return;
+ }
+
+ [...students].sort((a,b)=>a.name.localeCompare(b.name)).forEach(s=>{
+  const row=document.createElement("div");
+  row.className="att-row";
+
+  const name=document.createElement("strong");
+  name.textContent=s.name;
+
+  const select=document.createElement("select");
+  select.dataset.id=s.id;
+
+  ["","Present","Absent"].forEach(v=>{
+   const o=document.createElement("option");
+   o.value=v;o.textContent=v||"Select";
+   select.appendChild(o);
+  });
+
+  select.value=attendance[attendanceKey(s.id,date)]||"";
+  row.append(name,select);
+  attendanceList.appendChild(row);
+ });
+}
+
+function saveAttendance(){
+ if(!currentAdmin)return;
+ const date=adate.value;
+ if(!date){alert("Select a date.");return;}
+
+ const day=dateFromString(date).getDay();
+ if(day!==0&&day!==6){alert("Saturday or Sunday only.");return;}
+
+ const selects=[...attendanceList.querySelectorAll("select")];
+ if(!selects.length){alert("No students registered.");return;}
+ if(selects.some(s=>!s.value)){alert("Mark every student's attendance.");return;}
+
+ selects.forEach(s=>{
+  attendance[attendanceKey(Number(s.dataset.id),date)]=s.value;
+ });
+ saveDB();renderReport();
+ alert("Attendance saved successfully!");
+}
+
+function renderReport(){
+ if(!currentAdmin||!am.value)return;
+ adminReport.innerHTML="";
+ [...students].sort((a,b)=>a.name.localeCompare(b.name)).forEach(s=>{
+  const x=getStats(s,am.value);
+  const tr=document.createElement("tr");
+  [s.name,x.total,x.present,x.absent,x.percentage.toFixed(1)+"%"].forEach(v=>{
+   const td=document.createElement("td");td.textContent=v;tr.appendChild(td);
+  });
+  adminReport.appendChild(tr);
+ });
+}
+
+// ========================================
+// ADMIN STUDENT LIST
+// ========================================
+
+function renderAdmin(){
+ if(!currentAdmin)return;
+
+ countStudents.textContent=students.length;
+ countAdmins.textContent=admins.length;
+
+ adminStudents.innerHTML="";
+ const search=document.getElementById("search").value.toLowerCase();
+
+ [...students]
+ .filter(s=>s.name.toLowerCase().includes(search)||s.user.toLowerCase().includes(search))
+ .sort((a,b)=>a.name.localeCompare(b.name))
+ .forEach((s,i)=>{
+  const tr=document.createElement("tr");
+  [i+1,s.name,s.user].forEach(v=>{
+   const td=document.createElement("td");td.textContent=v;tr.appendChild(td);
+  });
+
+  const td=document.createElement("td");
+  const box=document.createElement("div");box.className="actions";
+
+  const edit=document.createElement("button");
+  edit.textContent="EDIT";edit.onclick=()=>editStudent(s.id);
+  const del=document.createElement("button");
+  del.textContent="DELETE";del.className="danger";
+  del.onclick=()=>deleteStudent(s.id);
+
+  box.append(edit,del);td.appendChild(box);tr.appendChild(td);
+  adminStudents.appendChild(tr);
+ });
+}
+
+// ========================================
+// ACHIEVEMENT SCORE SYSTEM
+// ========================================
+
+const months=[
+ "January","February","March","April","May","June",
+ "July","August","September","October","November","December"
+];
+
+function scoreYearMonth(){
+ return scoreYear.value+"-"+scoreMonth.value;
+}
+
+function setupScoreControls(){
+ const oldStudent=scoreStudent.value;
+ const oldYear=scoreYear.value||String(new Date().getFullYear());
+
+ scoreStudent.innerHTML="";
+ [...students].sort((a,b)=>a.name.localeCompare(b.name)).forEach(s=>{
+  const o=document.createElement("option");
+  o.value=s.id;o.textContent=s.name;scoreStudent.appendChild(o);
+ });
+
+ if(students.some(s=>String(s.id)===oldStudent))scoreStudent.value=oldStudent;
+
+ const years=new Set([String(new Date().getFullYear()),oldYear]);
+ scores.forEach(s=>years.add(s.date.slice(0,4)));
+
+ scoreYear.innerHTML="";
+ [...years].sort().reverse().forEach(y=>{
+  const o=document.createElement("option");
+  o.value=y;o.textContent=y;scoreYear.appendChild(o);
+ });
+ scoreYear.value=oldYear;
+
+ scoreMonth.value=String(new Date().getMonth()+1).padStart(2,"0");
+ allScoreYear.innerHTML=scoreYear.innerHTML;
+ allScoreYear.value=scoreYear.value;
+
+ renderScoreManager();renderAllScores();
+}
+
+function addPoints(points){
+ if(!currentAdmin)return;
+ const id=Number(scoreStudent.value);
+ const student=students.find(s=>s.id===id);
+ if(!student){alert("Select a student.");return;}
+
+ scores.push({
+  id:Date.now()+Math.random(),
+  studentId:id,
+  points:points,
+  date:scoreYearMonth()+"-"+String(new Date().getDate()).padStart(2,"0"),
+  createdAt:new Date().toISOString()
+ });
+
+ saveDB();
+ renderScoreManager();renderAllScores();
+ alert(points+" achievement points added for "+student.name);
+}
+
+function scoreForMonth(id,month){
+ return scores.filter(s=>s.studentId===id&&s.date.startsWith(month));
+}
+
+function renderScoreManager(){
+ if(!currentAdmin||!scoreStudent.value)return;
+ const id=Number(scoreStudent.value);
+ const ym=scoreYearMonth();
+ const records=scoreForMonth(id,ym);
+ const monthly=records.reduce((a,s)=>a+s.points,0);
+ const yearly=scores.filter(s=>s.studentId===id&&s.date.startsWith(scoreYear.value+"-"))
+  .reduce((a,s)=>a+s.points,0);
+
+ monthScore.textContent=monthly;
+ yearScore.textContent=yearly;
+ scoreHistory.innerHTML="";
+
+ records.sort((a,b)=>b.date.localeCompare(a.date)).forEach(s=>{
+  const tr=document.createElement("tr");
+
+  const date=document.createElement("td");date.textContent=s.date;
+  const points=document.createElement("td");points.textContent=s.points+" points";
+  const action=document.createElement("td");
+  const del=document.createElement("button");
+  del.textContent="DELETE";del.className="danger";
+  del.onclick=()=>{
+   if(confirm("Delete this score entry?")){
+    scores=scores.filter(x=>x.id!==s.id);
+    saveDB();renderScoreManager();renderAllScores();
+   }
+  };
+
+  action.appendChild(del);tr.append(date,points,action);
+  scoreHistory.appendChild(tr);
+ });
+}
+
+function renderAllScores(){
+ if(!currentAdmin||!allScoreYear.value)return;
+ const year=allScoreYear.value;
+ allScoreReport.innerHTML="";
+
+ [...students].sort((a,b)=>a.name.localeCompare(b.name)).forEach(s=>{
+  let total=0;
+  months.forEach((m,i)=>{
+   const month=year+"-"+String(i+1).padStart(2,"0");
+   total+=scoreForMonth(s.id,month).reduce((a,x)=>a+x.points,0);
+  });
+
+  const tr=document.createElement("tr");
+  [s.name,total,total].forEach(v=>{
+   const td=document.createElement("td");td.textContent=v;tr.appendChild(td);
+  });
+  allScoreReport.appendChild(tr);
+ });
+}
+
+// ========================================
+// STUDENT ACHIEVEMENT VIEW
+// ========================================
+
+function fillStudentYears(){
+ const years=new Set([String(new Date().getFullYear())]);
+ scores.filter(s=>s.studentId===currentStudent.id)
+  .forEach(s=>years.add(s.date.slice(0,4)));
+
+ sy.innerHTML="";
+ [...years].sort().reverse().forEach(y=>{
+  const o=document.createElement("option");
+  o.value=y;o.textContent=y;sy.appendChild(o);
+ });
+}
+
+function renderStudentScores(){
+ if(!currentStudent)return;
+ const year=sy.value;
+ if(!year)return;
+
+ studentScoreTable.innerHTML="";
+ let total=0,best=0,bestMonth="-";
+
+ months.forEach((m,i)=>{
+  const ym=year+"-"+String(i+1).padStart(2,"0");
+  const records=scoreForMonth(currentStudent.id,ym);
+  const p3=records.filter(x=>x.points===3).length;
+  const p2=records.filter(x=>x.points===2).length;
+  const p1=records.filter(x=>x.points===1).length;
+  const sum=records.reduce((a,x)=>a+x.points,0);
+  total+=sum;
+
+  if(sum>best){best=sum;bestMonth=m;}
+
+  const tr=document.createElement("tr");
+  [m,p3,p2,p1,sum].forEach(v=>{
+   const td=document.createElement("td");td.textContent=v;tr.appendChild(td);
+  });
+  studentScoreTable.appendChild(tr);
+ });
+
+ syTotal.textContent=total;
+ syBest.textContent=bestMonth;
+}
+
+// ========================================
+// BACKUP / RESTORE
+// ========================================
+
+function exportDatabase(){
+ if(!currentAdmin)return;
+
+ const data={students,admins,attendance,scores};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="SSK_Martial_Arts_Backup.json";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function importDatabase(){
+ if(!currentAdmin)return;
+ const file=restoreFile.files[0];
+ if(!file){alert("Select a backup JSON file.");return;}
+
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+   if(!Array.isArray(data.students)||!Array.isArray(data.admins)||
+      !data.attendance||typeof data.attendance!=="object"||
+      !Array.isArray(data.scores))throw new Error("Invalid backup");
+
+   if(!confirm("Restore this backup? Current database will be replaced."))return;
+
+   students=data.students;
+   admins=data.admins;
+   attendance=data.attendance;
+   scores=data.scores;
+   saveDB();
+
+   currentAdmin=admins.find(a=>a.id===currentAdmin.id)||admins[0]||null;
+   if(!currentAdmin){logout();return;}
+
+   renderAdmin();
+   setupScoreControls();
+   alert("Database restored successfully!");
+  }catch(e){alert("Invalid or damaged backup file.");}
+ };
+ reader.readAsText(file);
+}
+
+// ========================================
+// INITIALIZE
+// ========================================
+
+function pageFromUrl(){
+ const path=location.pathname.replace(/\/+$/,"")||"/";
+ page(path==="/admin"?"adminLogin":"studentLogin",false);
+}
+
+window.addEventListener("popstate",pageFromUrl);
+pageFromUrl();
+
+</script>
+</body>
+</html>
