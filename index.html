@@ -269,6 +269,11 @@ footer{text-align:center;color:#aaa;padding:22px}
   </div>
   <button onclick="addStudent()">ADD STUDENT</button>
 
+  <h2 style="margin-top:25px">IMPORT STUDENTS FROM EXCEL</h2>
+  <p class="small">Use columns named Student Name and User ID. Each student's password will be set to their User ID.</p>
+  <input id="studentSpreadsheet" type="file" accept=".xlsx,.xls">
+  <button class="gold" onclick="importStudentsFromSpreadsheet()">IMPORT STUDENTS</button>
+
   <h2 style="margin-top:25px">MANAGE STUDENTS</h2>
   <input id="search" placeholder="Search student..." oninput="renderAdmin()">
   <div class="table-wrap">
@@ -294,10 +299,6 @@ footer{text-align:center;color:#aaa;padding:22px}
   <input id="legacyBackupFile" type="file" accept=".json">
   <button class="gold" onclick="migrateLegacyBackup()">MIGRATE BACKUP FILE</button>
 
-  <h2 style="margin-top:25px">IMPORT STUDENTS FROM EXCEL</h2>
-  <p class="small">Use columns named Student Name and User ID. Each student's password will be set to their User ID.</p>
-  <input id="studentSpreadsheet" type="file" accept=".xlsx,.xls">
-  <button class="gold" onclick="importStudentsFromSpreadsheet()">IMPORT STUDENTS</button>
  </div>
 
  <!-- ATTENDANCE MANAGEMENT -->
