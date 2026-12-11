@@ -122,7 +122,7 @@ footer{text-align:center;color:#aaa;padding:22px}
  <p style="text-align:center;margin-bottom:15px">
   Sign in to view your attendance and achievement scores.
  </p>
- <button onclick="page('studentLogin')">STUDENT LOGIN</button>
+ <button onclick="location.href='student-login.html'">STUDENT LOGIN</button>
 </section>
 
 <!-- STUDENT LOGIN -->
@@ -972,7 +972,14 @@ function importDatabase(){
 
 function pageFromUrl(){
  const path=location.pathname.replace(/\/+$/,"")||"/";
- page(path==="/admin"?"adminLogin":"studentLogin",false);
+ const portal=new URLSearchParams(location.search).get("portal");
+ if(portal==="admin"||path==="/admin"){
+  page("adminLogin",false);
+ }else if(portal==="student"||path==="/student"){
+  page("studentLogin",false);
+ }else{
+  page("home",false);
+ }
 }
 
 window.addEventListener("popstate",pageFromUrl);
