@@ -122,7 +122,7 @@ footer{text-align:center;color:#aaa;padding:22px}
  <p style="text-align:center;margin-bottom:15px">
   Sign in to view your attendance and achievement scores.
  </p>
- <button onclick="location.href='student-login.html'">STUDENT LOGIN</button>
+ <button onclick="openStudentPortal()">STUDENT LOGIN</button>
 </section>
 
 <!-- STUDENT LOGIN -->
@@ -145,7 +145,6 @@ footer{text-align:center;color:#aaa;padding:22px}
   <input id="ap" type="password" placeholder="Password">
   <button onclick="toggle('ap',this)">Show</button>
  </div>
- <input id="ac" type="password" placeholder="Security Code">
  <button onclick="adminLogin()">LOGIN AS ADMIN</button>
  <button class="grey" onclick="page('home')">BACK</button>
  <span class="link" onclick="page('signup')">Create an Account</span>
@@ -153,7 +152,8 @@ footer{text-align:center;color:#aaa;padding:22px}
 
 <!-- ADMIN SIGNUP -->
 <section id="signup" class="card login hidden">
- <h2>CREATE ADMIN ACCOUNT</h2>
+ <h2>INITIAL ADMIN SETUP</h2>
+ <p class="small">Use the private bootstrap code configured for this Supabase project.</p>
  <input id="an" placeholder="Admin Name">
  <input id="anu" placeholder="Create User ID">
  <div class="password">
@@ -277,6 +277,27 @@ footer{text-align:center;color:#aaa;padding:22px}
     <tbody id="adminStudents"></tbody>
    </table>
   </div>
+
+  <h2 style="margin-top:25px">ADD ADMIN ACCOUNT</h2>
+  <input id="newAdminName" placeholder="Admin Name">
+  <input id="newAdminUser" placeholder="Admin User ID">
+  <div class="password">
+   <input id="newAdminPass" type="password" placeholder="Admin Password">
+   <button onclick="toggle('newAdminPass',this)">Show</button>
+  </div>
+  <button class="gold" onclick="addAdminAccount()">ADD ADMIN</button>
+
+  <h2 style="margin-top:25px">MIGRATE THIS BROWSER'S OLD DATA</h2>
+  <p class="small">Import accounts, attendance and scores previously saved in this browser.</p>
+  <button class="gold" onclick="migrateLegacyData()">MIGRATE LOCAL DATA</button>
+  <label for="legacyBackupFile">Or migrate a backup from the previous website version</label>
+  <input id="legacyBackupFile" type="file" accept=".json">
+  <button class="gold" onclick="migrateLegacyBackup()">MIGRATE BACKUP FILE</button>
+
+  <h2 style="margin-top:25px">IMPORT STUDENTS FROM EXCEL</h2>
+  <p class="small">Use columns named Student Name and User ID. Each student's password will be set to their User ID.</p>
+  <input id="studentSpreadsheet" type="file" accept=".xlsx,.xls">
+  <button class="gold" onclick="importStudentsFromSpreadsheet()">IMPORT STUDENTS</button>
  </div>
 
  <!-- ATTENDANCE MANAGEMENT -->
@@ -363,7 +384,7 @@ footer{text-align:center;color:#aaa;padding:22px}
  <div id="adminBackup" class="card hidden">
   <h2>DATABASE BACKUP & RESTORE</h2>
   <p class="notice">
-   Download a backup of students, attendance and achievement records.
+   Download student, attendance and achievement records. Passwords are never included.
    Keep the backup file in a safe location.
   </p>
   <button onclick="exportDatabase()">DOWNLOAD DATABASE BACKUP</button>
@@ -377,27 +398,124 @@ footer{text-align:center;color:#aaa;padding:22px}
 
 <footer>© 2026 SSK MARTIAL ARTS | REGISTRATION PORTAL</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 
 // ========================================
 // DATABASE
 // ========================================
 
-const SECURITY_CODE = "ssk2023";
+const SUPABASE_URL = "https://cumntekhegacbptbcocc.supabase.co";
+const SUPABASE_PUBLIC_KEY = "sb_publishable_lInqz8mjafAXLdr21hsgJg_JsaIFI2C";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY);
 
-let students = JSON.parse(localStorage.getItem("ssk_students") || "[]");
-let admins = JSON.parse(localStorage.getItem("ssk_admins") || "[]");
-let attendance = JSON.parse(localStorage.getItem("ssk_attendance") || "{}");
-let scores = JSON.parse(localStorage.getItem("ssk_scores") || "[]");
+let students = [];
+let admins = [];
+let attendance = {};
+let scores = [];
 
 let currentStudent = null;
 let currentAdmin = null;
 
-function saveDB(){
- localStorage.setItem("ssk_students",JSON.stringify(students));
- localStorage.setItem("ssk_admins",JSON.stringify(admins));
- localStorage.setItem("ssk_attendance",JSON.stringify(attendance));
- localStorage.setItem("ssk_scores",JSON.stringify(scores));
+function showError(message,error){
+ console.error(message,error);
+ alert(message+(error?.message?": "+error.message:""));
+}
+
+function assertNoError(result){
+ if(result.error)throw result.error;
+ return result.data;
+}
+
+async function accountAction(action,payload){
+ const result=await db.functions.invoke("manage-accounts",{body:{action,...payload}});
+ if(result.error){
+  if(result.error.context instanceof Response){
+   const responseBody=await result.error.context.json();
+   if(typeof responseBody?.error==="string")throw new Error(responseBody.error);
+  }
+  throw result.error;
+ }
+ if(result.data?.error)throw new Error(result.data.error);
+ return result.data;
+}
+
+async function authEmail(username,role){
+ const value=role+":"+username.trim().toLowerCase();
+ const bytes=new TextEncoder().encode(value);
+ const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+ const hash=[...digest].map(byte=>byte.toString(16).padStart(2,"0")).join("");
+ return (role==="admin"?"a":"s")+"-"+hash+"@users.ssk.invalid";
+}
+
+function legacyData(){
+ return {
+  students:JSON.parse(localStorage.getItem("ssk_students")||"[]"),
+  admins:JSON.parse(localStorage.getItem("ssk_admins")||"[]"),
+  attendance:JSON.parse(localStorage.getItem("ssk_attendance")||"{}"),
+  scores:JSON.parse(localStorage.getItem("ssk_scores")||"[]")
+ };
+}
+
+function clearLegacyData(){
+ ["ssk_students","ssk_admins","ssk_attendance","ssk_scores"]
+  .forEach(key=>localStorage.removeItem(key));
+}
+
+async function loadPortalData(profile){
+ const [studentResult,adminResult,attendanceResult,scoreResult]=await Promise.all([
+  db.from("students").select("id,name,username").order("name"),
+  db.from("profiles").select("id,display_name,username").eq("role","admin"),
+  db.from("attendance").select("student_id,attendance_date,status"),
+  db.from("scores").select("id,student_id,points,achievement_date,created_at")
+ ]);
+
+ students=assertNoError(studentResult).map(s=>({id:Number(s.id),name:s.name,user:s.username}));
+ admins=profile.role==="admin"
+  ?assertNoError(adminResult).map(a=>({id:a.id,name:a.display_name,user:a.username}))
+  :[];
+ attendance={};
+ assertNoError(attendanceResult).forEach(record=>{
+  attendance[attendanceKey(Number(record.student_id),record.attendance_date)]=record.status;
+ });
+ scores=assertNoError(scoreResult).map(record=>({
+  id:record.id,
+  studentId:Number(record.student_id),
+  points:record.points,
+  date:record.achievement_date,
+  createdAt:record.created_at
+ }));
+}
+
+async function openDashboard(userId){
+ const result=await db.from("profiles")
+  .select("id,username,display_name,role")
+  .eq("id",userId)
+  .single();
+ const profile=assertNoError(result);
+ await loadPortalData(profile);
+
+ if(profile.role==="admin"){
+  currentAdmin={id:profile.id,name:profile.display_name,user:profile.username};
+  welcomeAdmin.textContent="Welcome, "+currentAdmin.name;
+  adminTab("manage",document.querySelector("#adminDash .nav button"));
+  renderAdmin();
+  page("adminDash");
+  return;
+ }
+ if(profile.role==="student"){
+  currentStudent=students.find(s=>s.user.toLowerCase()===profile.username.toLowerCase());
+  if(!currentStudent)throw new Error("Student profile is missing.");
+  welcomeStudent.textContent="Welcome, "+currentStudent.name;
+  sm.value=currentMonth();
+  renderStudent();
+  fillStudentYears();
+  studentTab("attendance",document.querySelector("#studentDash .nav button"));
+  page("studentDash");
+  return;
+ }
+ throw new Error("This account has no portal role.");
 }
 
 function page(id,updateUrl=true){
@@ -405,9 +523,18 @@ function page(id,updateUrl=true){
  document.getElementById(id).classList.remove("hidden");
 
  const route={home:"/",studentLogin:"/student",adminLogin:"/admin"}[id];
- if(updateUrl&&route&&location.protocol!=="file:"&&location.pathname!==route){
+ const hasPortalParam=new URLSearchParams(location.search).has("portal");
+ if(updateUrl&&route&&!hasPortalParam&&location.protocol!=="file:"&&location.pathname!==route){
   history.pushState(null,"",route);
  }
+}
+
+function openStudentPortal(){
+ if(new URLSearchParams(location.search).has("portal")){
+  page("studentLogin");
+  return;
+ }
+ location.href="student-login.html";
 }
 
 function toggle(id,btn){
@@ -416,10 +543,15 @@ function toggle(id,btn){
  btn.textContent=el.type==="password"?"Show":"Hide";
 }
 
-function logout(){
- currentStudent=null;
- currentAdmin=null;
- page("home");
+async function logout(){
+ try{
+  const result=await db.auth.signOut();
+  if(result.error)throw result.error;
+  students=[];admins=[];attendance={};scores=[];
+  currentStudent=null;currentAdmin=null;
+  const role=portalRoleFromUrl();
+  page(role==="admin"?"adminLogin":role==="student"?"studentLogin":"home");
+ }catch(error){showError("Could not sign out",error);}
 }
 
 function today(){
@@ -447,7 +579,7 @@ function attendanceKey(id,date){
 // ADMIN SIGNUP AND LOGIN
 // ========================================
 
-function signup(){
+async function signup(){
  const name=an.value.trim();
  const user=anu.value.trim();
  const pass=anp.value;
@@ -457,55 +589,48 @@ function signup(){
  if(!name||!user||!pass||!confirm||!code){
   alert("Fill all fields.");return;
  }
- if(code!==SECURITY_CODE){alert("Incorrect security code.");return;}
  if(pass!==confirm){alert("Passwords do not match.");return;}
- if(admins.some(a=>a.user.toLowerCase()===user.toLowerCase())){
-  alert("User ID already exists.");return;
- }
-
- admins.push({id:Date.now(),name,user,pass});
- saveDB();
- alert("Admin account created!");
- ["an","anu","anp","anc","asc"].forEach(id=>document.getElementById(id).value="");
- page("adminLogin");
+ try{
+  await accountAction("bootstrap",{name,user,password:pass,code,legacyData:legacyData()});
+  const email=await authEmail(user,"admin");
+  const login=await db.auth.signInWithPassword({email,password:pass});
+  if(login.error)throw login.error;
+  clearLegacyData();
+  await openDashboard(login.data.user.id);
+ }catch(error){showError("Admin setup failed",error);}
 }
 
-function adminLogin(){
- const user=au.value.trim(),pass=ap.value,code=ac.value;
- if(code!==SECURITY_CODE){alert("Incorrect security code.");return;}
- const a=admins.find(x=>x.user===user&&x.pass===pass);
- if(!a){alert("Invalid admin login.");return;}
-
- currentAdmin=a;
- welcomeAdmin.textContent="Welcome, "+a.name;
- adminTab("manage",document.querySelector("#adminDash .nav button"));
- renderAdmin();
- page("adminDash");
+async function adminLogin(){
+ const user=au.value.trim(),pass=ap.value;
+ if(!user||!pass){alert("Enter your admin user ID and password.");return;}
+ try{
+  const email=await authEmail(user,"admin");
+  const result=await db.auth.signInWithPassword({email,password:pass});
+  if(result.error)throw result.error;
+  await openDashboard(result.data.user.id);
+ }catch(error){showError("Admin login failed",error);}
 }
 
 // ========================================
 // STUDENT LOGIN
 // ========================================
 
-function studentLogin(){
+async function studentLogin(){
  const user=su.value.trim(),pass=sp.value;
- const s=students.find(x=>x.user===user&&x.pass===pass);
- if(!s){alert("Invalid student login.");return;}
-
- currentStudent=s;
- welcomeStudent.textContent="Welcome, "+s.name;
- sm.value=currentMonth();
- renderStudent();
- fillStudentYears();
- studentTab("attendance",document.querySelector("#studentDash .nav button"));
- page("studentDash");
+ if(!user||!pass){alert("Enter your student user ID and password.");return;}
+ try{
+  const email=await authEmail(user,"student");
+  const result=await db.auth.signInWithPassword({email,password:pass});
+  if(result.error)throw result.error;
+  await openDashboard(result.data.user.id);
+ }catch(error){showError("Student login failed",error);}
 }
 
 // ========================================
 // STUDENT MANAGEMENT
 // ========================================
 
-function addStudent(){
+async function addStudent(){
  if(!currentAdmin)return;
 
  const name=newName.value.trim();
@@ -513,19 +638,125 @@ function addStudent(){
  const pass=newPass.value;
 
  if(!name||!user||!pass){alert("Fill all student details.");return;}
- if(students.some(s=>s.user.toLowerCase()===user.toLowerCase())){
-  alert("Student User ID already exists.");return;
- }
-
- students.push({id:Date.now(),name,user,pass});
- saveDB();
-
- newName.value="";newUser.value="";newPass.value="";
- renderAdmin();
- alert("Student registered successfully!");
+ try{
+  await accountAction("createStudent",{name,username:user,password:pass});
+  await loadPortalData({role:"admin"});
+  newName.value="";newUser.value="";newPass.value="";
+  renderAdmin();
+  alert("Student registered successfully!");
+ }catch(error){showError("Could not register student",error);}
 }
 
-function editStudent(id){
+async function addAdminAccount(){
+ if(!currentAdmin)return;
+ const name=newAdminName.value.trim();
+ const user=newAdminUser.value.trim();
+ const pass=newAdminPass.value;
+ if(!name||!user||!pass){alert("Fill all admin details.");return;}
+ try{
+  await accountAction("createAdmin",{name,username:user,password:pass});
+  await loadPortalData({role:"admin"});
+  newAdminName.value="";newAdminUser.value="";newAdminPass.value="";
+  renderAdmin();
+  alert("Admin account created successfully.");
+ }catch(error){showError("Could not create admin account",error);}
+}
+
+async function migrateLegacyData(){
+ if(!currentAdmin)return;
+ try{
+  await accountAction("migrateLegacy",{legacyData:legacyData()});
+  clearLegacyData();
+  await loadPortalData({role:"admin"});
+  renderAdmin();
+  alert("Legacy browser data migrated successfully.");
+ }catch(error){showError("Could not migrate browser data",error);}
+}
+
+async function migrateLegacyBackup(){
+ if(!currentAdmin)return;
+ const file=legacyBackupFile.files[0];
+ if(!file){alert("Select a previous-version backup JSON file.");return;}
+ try{
+  const data=JSON.parse(await file.text());
+  if(!Array.isArray(data.students)||!Array.isArray(data.admins)||
+     !data.attendance||typeof data.attendance!=="object"||!Array.isArray(data.scores)){
+   throw new Error("This is not a valid previous-version backup.");
+  }
+  await accountAction("migrateLegacy",{legacyData:data});
+  await loadPortalData({role:"admin"});
+  renderAdmin();
+  alert("Backup accounts and records migrated successfully.");
+ }catch(error){showError("Could not migrate backup file",error);}
+}
+
+async function importStudentsFromSpreadsheet(){
+ if(!currentAdmin)return;
+ const file=studentSpreadsheet.files[0];
+ if(!file){alert("Select an Excel spreadsheet.");return;}
+ if(!window.XLSX){showError("Spreadsheet reader could not be loaded.");return;}
+
+ try{
+  const workbook=XLSX.read(await file.arrayBuffer(),{type:"array"});
+  const sheet=workbook.Sheets[workbook.SheetNames[0]];
+  if(!sheet)throw new Error("The spreadsheet has no worksheets.");
+  const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
+  const headers=(rows[0]||[]).map(value=>
+   String(value).trim().toLowerCase().replace(/[^a-z0-9]/g,"")
+  );
+  const nameColumn=headers.findIndex(value=>
+   ["studentname","name","fullname"].includes(value)
+  );
+  const userColumn=headers.findIndex(value=>
+   ["userid","studentid","username"].includes(value)
+  );
+  if(nameColumn<0||userColumn<0){
+   throw new Error("The first row needs Student Name and User ID columns.");
+  }
+
+  const importedRows=[];
+  const seen=new Set();
+  const invalidRows=[];
+  rows.slice(1).forEach((row,index)=>{
+   const name=String(row[nameColumn]??"").trim();
+   const username=String(row[userColumn]??"").trim();
+   if(!name&&!username)return;
+   if(!name||!username){
+    invalidRows.push(index+2);
+    return;
+   }
+   const normalized=username.toLowerCase();
+   if(seen.has(normalized)){
+    invalidRows.push(index+2);
+    return;
+   }
+   seen.add(normalized);
+   importedRows.push({name,username,rowNumber:index+2});
+  });
+  if(invalidRows.length){
+   throw new Error("Rows missing a name or ID, or containing duplicate IDs: "+
+    invalidRows.join(", "));
+  }
+  if(!importedRows.length)throw new Error("No student rows were found.");
+  if(importedRows.length>500)throw new Error("Import no more than 500 students at a time.");
+  if(!confirm("Import "+importedRows.length+
+   " students? Each password will be the student's User ID."))return;
+
+  const result=await accountAction("bulkCreateStudents",{students:importedRows});
+  await loadPortalData({role:"admin"});
+  renderAdmin();
+  studentSpreadsheet.value="";
+  const failures=result.failedRows||[];
+  if(failures.length){
+   alert("Imported "+result.imported+"; skipped existing/duplicate IDs: "+result.skipped+
+    "; failed rows: "+failures.map(item=>item.row+" ("+item.reason+")").join(", "));
+  }else{
+   alert("Imported "+result.imported+"; skipped existing/duplicate IDs: "+result.skipped+".");
+  }
+ }catch(error){showError("Could not import student spreadsheet",error);}
+}
+
+async function editStudent(id){
  const s=students.find(x=>x.id===id);
  if(!s)return;
 
@@ -533,33 +764,32 @@ function editStudent(id){
  if(name===null)return;
  const user=prompt("Student User ID:",s.user);
  if(user===null)return;
- const pass=prompt("New password:",s.pass);
+ const pass=prompt("New password (leave blank to keep current):","");
  if(pass===null)return;
 
- if(!name.trim()||!user.trim()||!pass.trim()){
-  alert("All fields are required.");return;
+ if(!name.trim()||!user.trim()){
+  alert("Name and user ID are required.");return;
  }
- if(students.some(x=>x.id!==id&&x.user.toLowerCase()===user.trim().toLowerCase())){
-  alert("User ID already exists.");return;
- }
-
- s.name=name.trim();s.user=user.trim();s.pass=pass;
- if(currentStudent?.id===id)currentStudent=s;
- saveDB();renderAdmin();
- alert("Student updated.");
+ try{
+  await accountAction("updateStudent",{
+   studentId:id,name:name.trim(),username:user.trim(),password:pass
+  });
+  await loadPortalData({role:"admin"});
+  renderAdmin();
+  alert("Student updated.");
+ }catch(error){showError("Could not update student",error);}
 }
 
-function deleteStudent(id){
+async function deleteStudent(id){
  const s=students.find(x=>x.id===id);
  if(!s)return;
  if(!confirm("Delete "+s.name+" and all associated records?"))return;
 
- students=students.filter(x=>x.id!==id);
- Object.keys(attendance).forEach(k=>{
-  if(k.startsWith(id+"|"))delete attendance[k];
- });
- scores=scores.filter(x=>x.studentId!==id);
- saveDB();renderAdmin();
+ try{
+  await accountAction("deleteStudent",{studentId:id});
+  await loadPortalData({role:"admin"});
+  renderAdmin();
+ }catch(error){showError("Could not delete student",error);}
 }
 
 // ========================================
@@ -686,7 +916,7 @@ function renderAttendanceList(){
  });
 }
 
-function saveAttendance(){
+async function saveAttendance(){
  if(!currentAdmin)return;
  const date=adate.value;
  if(!date){alert("Select a date.");return;}
@@ -698,11 +928,22 @@ function saveAttendance(){
  if(!selects.length){alert("No students registered.");return;}
  if(selects.some(s=>!s.value)){alert("Mark every student's attendance.");return;}
 
- selects.forEach(s=>{
-  attendance[attendanceKey(Number(s.dataset.id),date)]=s.value;
- });
- saveDB();renderReport();
- alert("Attendance saved successfully!");
+ const records=selects.map(s=>({
+  student_id:Number(s.dataset.id),
+  attendance_date:date,
+  status:s.value
+ }));
+ try{
+  const result=await db.from("attendance").upsert(records,{
+   onConflict:"student_id,attendance_date"
+  });
+  if(result.error)throw result.error;
+  records.forEach(record=>{
+   attendance[attendanceKey(record.student_id,date)]=record.status;
+  });
+  renderReport();
+  alert("Attendance saved successfully!");
+ }catch(error){showError("Could not save attendance",error);}
 }
 
 function renderReport(){
@@ -796,23 +1037,26 @@ function setupScoreControls(){
  renderScoreManager();renderAllScores();
 }
 
-function addPoints(points){
+async function addPoints(points){
  if(!currentAdmin)return;
  const id=Number(scoreStudent.value);
  const student=students.find(s=>s.id===id);
  if(!student){alert("Select a student.");return;}
 
- scores.push({
-  id:Date.now()+Math.random(),
-  studentId:id,
-  points:points,
-  date:scoreYearMonth()+"-"+String(new Date().getDate()).padStart(2,"0"),
-  createdAt:new Date().toISOString()
- });
-
- saveDB();
- renderScoreManager();renderAllScores();
- alert(points+" achievement points added for "+student.name);
+ const date=scoreYearMonth()+"-"+String(new Date().getDate()).padStart(2,"0");
+ const idValue=crypto.randomUUID();
+ try{
+  const result=await db.from("scores").insert({
+   id:idValue,
+   student_id:id,
+   points,
+   achievement_date:date
+  });
+  if(result.error)throw result.error;
+  scores.push({id:idValue,studentId:id,points,date});
+  renderScoreManager();renderAllScores();
+  alert(points+" achievement points added for "+student.name);
+ }catch(error){showError("Could not add achievement points",error);}
 }
 
 function scoreForMonth(id,month){
@@ -840,10 +1084,14 @@ function renderScoreManager(){
   const action=document.createElement("td");
   const del=document.createElement("button");
   del.textContent="DELETE";del.className="danger";
-  del.onclick=()=>{
+  del.onclick=async()=>{
    if(confirm("Delete this score entry?")){
-    scores=scores.filter(x=>x.id!==s.id);
-    saveDB();renderScoreManager();renderAllScores();
+    try{
+     const result=await db.from("scores").delete().eq("id",s.id);
+     if(result.error)throw result.error;
+     scores=scores.filter(x=>x.id!==s.id);
+     renderScoreManager();renderAllScores();
+    }catch(error){showError("Could not delete score record",error);}
    }
   };
 
@@ -934,36 +1182,49 @@ function exportDatabase(){
  URL.revokeObjectURL(url);
 }
 
-function importDatabase(){
+async function importDatabase(){
  if(!currentAdmin)return;
  const file=restoreFile.files[0];
  if(!file){alert("Select a backup JSON file.");return;}
 
- const reader=new FileReader();
- reader.onload=()=>{
-  try{
-   const data=JSON.parse(reader.result);
-   if(!Array.isArray(data.students)||!Array.isArray(data.admins)||
-      !data.attendance||typeof data.attendance!=="object"||
-      !Array.isArray(data.scores))throw new Error("Invalid backup");
+ try{
+  const data=JSON.parse(await file.text());
+  if(!Array.isArray(data.students)||!data.attendance||
+     typeof data.attendance!=="object"||!Array.isArray(data.scores)){
+   throw new Error("Invalid backup file.");
+  }
+  const studentIds=new Set(students.map(student=>student.id));
+  const attendanceRows=Object.entries(data.attendance).flatMap(([key,status])=>{
+   const [id,date]=key.split("|");
+   const studentId=Number(id);
+   if(!studentIds.has(studentId)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||
+      !["Present","Absent"].includes(status))return [];
+   return [{student_id:studentId,attendance_date:date,status}];
+  });
+  const scoreRows=data.scores.map(score=>({
+   id:String(score.id),
+   student_id:Number(score.studentId),
+   points:Number(score.points),
+   achievement_date:String(score.date).slice(0,10),
+   created_at:score.createdAt||new Date().toISOString()
+  }));
+  if(scoreRows.some(score=>!studentIds.has(score.student_id)||
+     ![1,2,3].includes(score.points)||
+     !/^\d{4}-\d{2}-\d{2}$/.test(score.achievement_date))){
+   throw new Error("Backup contains invalid score records or unknown students.");
+  }
+  if(!confirm("Replace attendance and achievement records? Accounts will not be changed."))return;
 
-   if(!confirm("Restore this backup? Current database will be replaced."))return;
-
-   students=data.students;
-   admins=data.admins;
-   attendance=data.attendance;
-   scores=data.scores;
-   saveDB();
-
-   currentAdmin=admins.find(a=>a.id===currentAdmin.id)||admins[0]||null;
-   if(!currentAdmin){logout();return;}
-
-   renderAdmin();
-   setupScoreControls();
-   alert("Database restored successfully!");
-  }catch(e){alert("Invalid or damaged backup file.");}
- };
- reader.readAsText(file);
+  const result=await db.rpc("restore_portal_records",{
+   p_attendance:attendanceRows,
+   p_scores:scoreRows
+  });
+  if(result.error)throw result.error;
+  await loadPortalData({role:"admin"});
+  renderAdmin();
+  setupScoreControls();
+  alert("Database restored successfully!");
+ }catch(error){showError("Could not restore backup",error);}
 }
 
 // ========================================
@@ -982,8 +1243,37 @@ function pageFromUrl(){
  }
 }
 
-window.addEventListener("popstate",pageFromUrl);
-pageFromUrl();
+function portalRoleFromUrl(){
+ const path=location.pathname.replace(/\/+$/,"")||"/";
+ const portal=new URLSearchParams(location.search).get("portal");
+ if(portal==="admin"||path==="/admin")return "admin";
+ if(portal==="student"||path==="/student")return "student";
+ return null;
+}
+
+async function initialize(){
+ pageFromUrl();
+ try{
+  const result=await db.auth.getSession();
+  if(result.error)throw result.error;
+  if(result.data.session){
+   const profileResult=await db.from("profiles").select("role")
+    .eq("id",result.data.session.user.id).single();
+   const profile=assertNoError(profileResult);
+   const requestedRole=portalRoleFromUrl();
+   if(requestedRole&&requestedRole!==profile.role){
+    page(requestedRole==="admin"?"adminLogin":"studentLogin",false);
+    return;
+   }
+   await openDashboard(result.data.session.user.id);
+  }
+ }catch(error){showError("Could not connect to Supabase",error);}
+}
+
+window.addEventListener("popstate",()=>{
+ if(!currentAdmin&&!currentStudent)pageFromUrl();
+});
+initialize();
 
 </script>
 </body>
